@@ -57,3 +57,5 @@ htmlcov/
 *.sublime-project
 *.sublime-workspace
 ```
+# Generated research reports
+reports/

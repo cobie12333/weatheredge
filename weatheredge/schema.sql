@@ -220,3 +220,23 @@ CREATE TABLE IF NOT EXISTS forecast_history (
     raw_payload TEXT,
     UNIQUE(valid_time, lead_hours, model, source)
 );
+
+-- Added by the solar-heating work: model-forecast features stored as immutable vintages.
+-- Defined here (not only in solar_capture.ensure_schema) so read-only readers such as the
+-- dashboard never hit "no such table" before the first collector run.
+CREATE TABLE IF NOT EXISTS solar_forecast_multi (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    station_id TEXT NOT NULL,
+    fetched_at TEXT NOT NULL,
+    valid_time TEXT NOT NULL,
+    lead_hours INTEGER NOT NULL,
+    model TEXT NOT NULL,
+    temp_c REAL,
+    shortwave_radiation_wm2 REAL,
+    cloud_cover_pct REAL,
+    wind_speed_10m_kmh REAL,
+    wind_direction_10m_deg REAL,
+    source TEXT NOT NULL DEFAULT 'open_meteo',
+    UNIQUE(station_id, valid_time, lead_hours, model, source)
+);
+CREATE INDEX IF NOT EXISTS idx_solar_forecast_station_time ON solar_forecast_multi(station_id, valid_time, fetched_at);

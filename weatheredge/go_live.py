@@ -103,7 +103,7 @@ def main():
         print("All children gave up restarting; check the logs/ folder.")
         return 1
     except KeyboardInterrupt:
-        print("\\nStopping WeatherEdge...")
+        print("\nStopping WeatherEdge...")
         return 0
     finally:
         _stop_processes([child.stop_target() for child in children])

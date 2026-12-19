@@ -34,7 +34,7 @@ WINDY_API_KEY = os.environ.get("WINDY_API_KEY", "")
 # Polymarket
 GAMMA_API_BASE = "https://gamma-api.polymarket.com"
 CLOB_API_BASE = "https://clob.polymarket.com"
-POLYMARKET_WALLET_PRIVATE_KEY = os.environ.get("POLYMARKET_WALLET_PRIVATE_KEY", "")
+# No wallet/private-key setting on purpose: this system is research and paper trading only.
 
 # Market tracking
 TRACKED_BUCKET_COUNT = int(os.environ.get("TRACKED_BUCKET_COUNT", "5"))
