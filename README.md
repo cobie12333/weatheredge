@@ -79,3 +79,15 @@ Weather vs demand test (needs a CSV you build from the Eskom Data Portal downloa
 A model is reported as better only when the whole 95% confidence interval of its loss difference is below zero.
 
 Not yet verified live (the sandbox that wrote this could not reach external APIs): the Open-Meteo response parsing in `forecast_capture.py` is tested against a fixture shaped like the documented response. Check the first rows it writes. The Eskom file layout has not been seen; column names are therefore command-line options.
+
+
+## Solar Heating Intelligence (branch `solar-heating-intelligence`)
+
+The solar-heating upgrade adds a separate Open-Meteo forecast-vintage collector for shortwave radiation, total cloud cover, 2 m temperature, and 10 m wind. It stores these features in `solar_forecast_multi` with fetch time and lead time; it does not overwrite existing forecast history.
+
+- Collector: `python -m weatheredge.solar_capture --model gfs_seamless --days 3`
+- Dashboard: `python -m weatheredge.solar_dashboard` at `http://127.0.0.1:8421`
+- Standard launcher: `python -m weatheredge.go_live` also starts and supervises the solar dashboard; `live_runner` refreshes solar forecast vintages every six hours.
+- Tests: `python -m unittest tests.test_solar_capture -v`
+
+These are model forecasts, not local radiation measurements. The feature is research-only and does not place orders. Validate live responses and out-of-sample forecast skill before using it for market decisions.
