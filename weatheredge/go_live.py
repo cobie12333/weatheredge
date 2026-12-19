@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start WeatherEdge's live collectors and local dashboard together.
+"""Start WeatherEdge's live collectors and local dashboards together.
 
 Run from the repository root with: python -m weatheredge.go_live
 The process stays in the foreground until Ctrl+C. No trades are placed.
@@ -27,12 +27,7 @@ def _stop_processes(processes):
 
 
 class Child:
-    """A supervised child process that is restarted if it exits.
-
-    Restarts back off (5 s, 15 s, 60 s, then 60 s) and stop after `max_restarts`
-    within `window` seconds, so a child that fails instantly cannot spin forever.
-    """
-
+    """A supervised child process that is restarted if it exits."""
     BACKOFF = (5, 15, 60)
 
     def __init__(self, label, module, spawn=None, max_restarts=10, window=3600):
@@ -41,13 +36,12 @@ class Child:
         self.spawn = spawn or (lambda m: subprocess.Popen([sys.executable, "-m", m]))
         self.max_restarts = max_restarts
         self.window = window
-        self.restarts = []  # monotonic timestamps
+        self.restarts = []
         self.proc = self.spawn(module)
         self.next_start = None
         self.gave_up = False
 
     def poll(self, now):
-        """Call regularly. Returns a status string for logging, or None."""
         if self.gave_up:
             return None
         if self.next_start is not None:
@@ -73,7 +67,6 @@ class Child:
 
 
 def main():
-    # Initialize the database and seed candidates before starting either child.
     con = get_connection()
     try:
         seeded = seed_watchlist(con)
@@ -89,32 +82,31 @@ def main():
             check=False,
         )
     else:
-        print(
-            "WEATHER_UNDERGROUND_API_KEY is not set: PWS API collection stays disabled. "
-            "Public METAR and market collectors will still start."
-        )
+        print("WEATHER_UNDERGROUND_API_KEY is not set: PWS API collection stays disabled. Public METAR and market collectors will still start.")
 
     children = []
     try:
         children.append(Child("live collectors", "weatheredge.live_runner"))
-        children.append(Child("dashboard", "weatheredge.dashboard"))
-        print("Live collectors and dashboard started (auto-restart on exit).")
-        print("Dashboard: http://127.0.0.1:8420")
+        children.append(Child("main dashboard", "weatheredge.dashboard"))
+        children.append(Child("solar dashboard", "weatheredge.solar_dashboard"))
+        print("Live collectors and dashboards started (auto-restart on exit).")
+        print("Main dashboard: http://127.0.0.1:8420")
+        print("Solar Heating Intelligence: http://127.0.0.1:8421")
         print("Paper/research collection only; no orders are placed. Press Ctrl+C to stop.")
 
         while not all(c.gave_up for c in children):
-            for c in children:
-                msg = c.poll(time.monotonic())
+            for child in children:
+                msg = child.poll(time.monotonic())
                 if msg:
                     print(f"WeatherEdge: {msg}")
             time.sleep(1)
         print("All children gave up restarting; check the logs/ folder.")
         return 1
     except KeyboardInterrupt:
-        print("\nStopping WeatherEdge...")
+        print("\\nStopping WeatherEdge...")
         return 0
     finally:
-        _stop_processes([c.stop_target() for c in children])
+        _stop_processes([child.stop_target() for child in children])
 
 
 if __name__ == "__main__":

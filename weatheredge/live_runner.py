@@ -15,6 +15,7 @@ from . import outcomes
 from . import pws_discovery
 from . import pws_multi_collector
 from . import pws_rapid_collector
+from . import solar_capture
 
 logger = setup_logger("live_runner")
 
@@ -48,6 +49,7 @@ def run_forever():
     last_pws_rapid = 0.0
     last_pws_discovery = 0.0
     last_forecast = 0.0
+    last_solar = 0.0
     last_outcomes = 0.0
 
     while True:
@@ -76,20 +78,22 @@ def run_forever():
             _safe("pws_multi", pws_multi_collector.run)
             last_pws = now
 
-        # Rapid history is a 24-hour snapshot, so refresh it less often than
-        # current observations to avoid needless API calls.
         if now - last_pws_rapid >= 15 * 60:
             logger.info("polling PWS rapid 24h history")
             _safe("pws_rapid", pws_rapid_collector.run)
             last_pws_rapid = now
 
-        # Forecast vintages every 6 hours: stored before outcomes are known.
+        # Keep forecast and solar vintages on the same six-hour cadence.
         if now - last_forecast >= 6 * 60 * 60:
-            logger.info("capturing forecast vintages")
+            logger.info("capturing temperature forecast vintages")
             _safe("forecast_capture", forecast_capture.run)
             last_forecast = now
 
-        # Provisional outcome labels and the FACT metar_obs mirror, hourly.
+        if now - last_solar >= 6 * 60 * 60:
+            logger.info("capturing solar heating forecast vintages")
+            _safe("solar_capture", solar_capture.run)
+            last_solar = now
+
         if now - last_outcomes >= 60 * 60:
             logger.info("filling provisional outcomes")
             _safe("outcomes", outcomes.run)
