@@ -7,6 +7,23 @@ Research pipeline: SAWS + FACT METAR/SPECI + nearby PWS + Windy spatial layer + 
 ## Status
 This repository is the source-code handoff. Secrets, `.env`, runtime logs, SQLite databases, generated analysis outputs, and caches are intentionally excluded from Git.
 
+## METAR feed receipt-latency experiment
+
+`weatheredge/metar_receipt_monitor.py` polls FACT from aviationweather.gov and the SAWS aviation actuals endpoint once per minute through `live_runner`. It stores the first time this WeatherEdge instance sees each report per feed, plus observation-to-first-seen latency, in `metar_feed_receipt`.
+
+Important interpretation:
+- `first_seen_at` is our collector's UTC receipt time, not a provider's internal publish timestamp.
+- `latency_seconds` is measured from the METAR's DDHHMMZ observation timestamp to our first successful fetch. It includes observation/reporting delay and feed/transport delay; it is not pure network latency.
+- Compare the same raw report across feeds. A feed that is faster for one report is not automatically faster in general.
+- The SAWS response parser deliberately fails visibly if its response format does not contain a recognizable raw FACT METAR. Check `collection_log` before trusting comparisons.
+- This is research collection only; no orders are placed.
+
+Run the parser tests with:
+
+```bash
+python -m unittest tests.test_metar_receipt_monitor -v
+```
+
 ## Nearby PWS watchlist and live activation
 The manually curated watchlist is in `weatheredge/nearby_pws_watchlist.py` and contains 65 station IDs grouped by the airport/city codes from the supplied research list. The discovery job seeds candidates into the `pws_station` database even without an API key.
 
@@ -78,4 +95,4 @@ Weather vs demand test (needs a CSV you build from the Eskom Data Portal downloa
 
 A model is reported as better only when the whole 95% confidence interval of its loss difference is below zero.
 
-Not yet verified live (the sandbox that wrote this could not reach external APIs): the Open-Meteo response parsing in `forecast_capture.py` is tested against a fixture shaped like the documented response. Check the first rows it writes. The Eskom file layout has not been seen; column names are therefore command-line options.
+Not yet verified live: the Open-Meteo response parsing in `forecast_capture.py` is tested against a fixture shaped like the documented response. Check the first rows it writes. The Eskom file layout has not been seen; column names are therefore command-line options.
