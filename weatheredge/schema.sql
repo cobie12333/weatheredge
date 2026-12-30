@@ -220,3 +220,18 @@ CREATE TABLE IF NOT EXISTS forecast_history (
     raw_payload TEXT,
     UNIQUE(valid_time, lead_hours, model, source)
 );
+
+-- First-seen times are local collector receipt times, not claimed provider
+-- publication times. A report's observation time is parsed from DDHHMMZ.
+CREATE TABLE IF NOT EXISTS metar_feed_receipt (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    station_id TEXT NOT NULL,
+    source TEXT NOT NULL,
+    raw_metar TEXT NOT NULL,
+    obs_time TEXT NOT NULL,
+    first_seen_at TEXT NOT NULL,
+    latency_seconds REAL NOT NULL,
+    UNIQUE(station_id, source, raw_metar)
+);
+CREATE INDEX IF NOT EXISTS idx_metar_feed_receipt_time
+    ON metar_feed_receipt(station_id, obs_time DESC, source);
