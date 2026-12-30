@@ -10,6 +10,7 @@ from .config.settings import MARKET_POLL_MINUTES_DAYTIME, MARKET_POLL_MINUTES_NI
 from .db import get_connection, log_collection_attempt, setup_logger
 from . import forecast_capture
 from . import market_collector
+from . import metar_receipt_monitor
 from . import multi_metar_collector
 from . import outcomes
 from . import pws_discovery
@@ -43,6 +44,7 @@ def _safe(name, fn, *args, **kwargs):
 
 def run_forever():
     last_metar = 0.0
+    last_metar_receipt = 0.0
     last_market = {a["icao"]: 0.0 for a in AIRPORTS}
     last_pws = 0.0
     last_pws_rapid = 0.0
@@ -52,6 +54,13 @@ def run_forever():
 
     while True:
         now = time.monotonic()
+
+        # Independent feed receipt audit: poll once per minute, separately
+        # from the slower multi-airport METAR collector.
+        if now - last_metar_receipt >= 60:
+            logger.info("polling METAR feed receipt latency")
+            _safe("metar_receipt_monitor", metar_receipt_monitor.run)
+            last_metar_receipt = now
 
         if now - last_metar >= METAR_POLL_MINUTES * 60:
             logger.info("polling multi-airport METAR")
@@ -76,20 +85,16 @@ def run_forever():
             _safe("pws_multi", pws_multi_collector.run)
             last_pws = now
 
-        # Rapid history is a 24-hour snapshot, so refresh it less often than
-        # current observations to avoid needless API calls.
         if now - last_pws_rapid >= 15 * 60:
             logger.info("polling PWS rapid 24h history")
             _safe("pws_rapid", pws_rapid_collector.run)
             last_pws_rapid = now
 
-        # Forecast vintages every 6 hours: stored before outcomes are known.
         if now - last_forecast >= 6 * 60 * 60:
             logger.info("capturing forecast vintages")
             _safe("forecast_capture", forecast_capture.run)
             last_forecast = now
 
-        # Provisional outcome labels and the FACT metar_obs mirror, hourly.
         if now - last_outcomes >= 60 * 60:
             logger.info("filling provisional outcomes")
             _safe("outcomes", outcomes.run)
